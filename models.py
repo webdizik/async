@@ -1,0 +1,55 @@
+import os
+
+from sqlalchemy import Integer, String
+from sqlalchemy.ext.asyncio import AsyncAttrs, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "secret")
+POSTGRES_USER = os.getenv("POSTGRES_USER", "swapi")
+POSTGRES_DB = os.getenv("POSTGRES_DB", "swapi")
+POSTGRES_HOST = os.getenv("POSTGRES_HOST", "localhost")
+POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5431")
+
+DSN = (
+    f"postgresql+asyncpg://"
+    f"{POSTGRES_USER}:{POSTGRES_PASSWORD}"
+    f"@{POSTGRES_HOST}:{POSTGRES_PORT}/"
+    f"{POSTGRES_DB}"
+)
+
+engine = create_async_engine(DSN)
+Session = async_sessionmaker(bind=engine, expire_on_commit=False)
+
+
+class Base(DeclarativeBase, AsyncAttrs):
+    pass
+
+
+class SwapiPeople(Base):
+
+    __tablename__ = "swapi_people"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    person_id: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String)
+    gender: Mapped[str] = mapped_column(String)
+    skin_color: Mapped[str] = mapped_column(String)
+    hair_color: Mapped[str] = mapped_column(String)
+    eye_color: Mapped[str] = mapped_column(String)
+    mass: Mapped[str] = mapped_column(String)
+    homeworld: Mapped[str] = mapped_column(String)
+    birth_year: Mapped[str] = mapped_column(String)
+
+
+async def init_orm():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        
+
+async def clear_orm():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+
+
+async def close_orm():
+    await engine.dispose()
